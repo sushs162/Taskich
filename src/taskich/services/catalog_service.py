@@ -10,12 +10,12 @@ class CatalogService:
     def create_user(self, username: str, full_name: str, role: UserRole = UserRole.USER) -> User:
         with self.uow_factory() as uow:
             if uow.users.get_by_username(username): raise ValueError("Пользователь с таким логином уже существует")
-            user = User(uow.users.next_id(), username, full_name, role); uow.users.add(user); uow.commit(); return user
+            user = User(0, username, full_name, role); uow.users.add(user); uow.commit(); return user
     def list_projects(self) -> list[Project]:
         with self.uow_factory() as uow: return uow.projects.list_all()
     def create_project(self, name: str, description: str = "", manager_id: int | None = None) -> Project:
         with self.uow_factory() as uow:
-            project = Project(uow.projects.next_id(), name, description, manager_id); uow.projects.add(project); uow.commit(); return project
+            project = Project(0, name, description, manager_id); uow.projects.add(project); uow.commit(); return project
     def get_filter(self, name: str) -> SavedFilter | None:
         with self.uow_factory() as uow: return uow.filters.get(name)
     def list_filters(self) -> list[SavedFilter]:

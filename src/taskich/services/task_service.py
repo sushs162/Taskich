@@ -35,7 +35,7 @@ class TaskService:
         with self.uow_factory() as uow: return uow.tasks.get(task_id)
     def create_task(self, *, title: str, description: str = "", tags: list[str] | None = None, status: str = "todo", priority: str = "medium", assignee_id: int | None = None, project_id: int | None = None) -> Task:
         with self.uow_factory() as uow:
-            task = Task(uow.tasks.next_id(), title, description, tags or [], status, priority, assignee_id, project_id)
+            task = Task(0, title, description, tags or [], status, priority, assignee_id, project_id)
             uow.tasks.add(task); uow.commit(); return task
     def update_task(self, task_id: int, **changes) -> Task | None:
         with self.uow_factory() as uow:

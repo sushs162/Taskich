@@ -4,9 +4,6 @@ from taskich.models import Project, SavedFilter, Task, User
 
 class TaskRepository(ABC):
     @abstractmethod
-    def next_id(self) -> int: ...
-
-    @abstractmethod
     def add(self, task: Task) -> None: ...
 
     @abstractmethod
@@ -29,9 +26,6 @@ class TaskRepository(ABC):
 
 class UserRepository(ABC):
     @abstractmethod
-    def next_id(self) -> int: ...
-
-    @abstractmethod
     def add(self, user: User) -> None: ...
 
     @abstractmethod
@@ -47,9 +41,6 @@ class UserRepository(ABC):
     def list_all(self) -> list[User]: ...
 
 class ProjectRepository(ABC):
-    @abstractmethod
-    def next_id(self) -> int: ...
-
     @abstractmethod
     def add(self, project: Project) -> None: ...
 

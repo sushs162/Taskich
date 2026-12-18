@@ -5,3 +5,7 @@ __pycache__/
 .pytest_cache/
 *.log
 *.db
+
+.env
+.idea/
+*.egg-info/

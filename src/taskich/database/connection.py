@@ -1,6 +1,5 @@
-"""Настройка SQLAlchemy и SQLite."""
-from pathlib import Path
-from sqlalchemy import create_engine
+import os
+from sqlalchemy import URL, create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 
@@ -8,13 +7,12 @@ class Base(DeclarativeBase):
     pass
 
 
-DB_PATH = Path("taskich.db")
-DATABASE_URL = f"sqlite:///{DB_PATH.resolve()}"
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
-SessionFactory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
-
-
-def init_database() -> None:
-    # Импорт регистрирует ORM-модели в metadata.
-    from taskich.database import orm_models  # noqa: F401
-    Base.metadata.create_all(bind=engine)
+DATABASE_URL = os.getenv("DATABASE_URL") or URL.create(
+    "postgresql+psycopg", username="taskich",
+    password=os.getenv("POSTGRES_PASSWORD", "taskich_local"),
+    host=os.getenv("PGHOST", "127.0.0.1"),
+    port=int(os.getenv("PGPORT", os.getenv("PG_PORT", "5433"))),
+    database="taskich",
+)
+engine = create_engine(DATABASE_URL, pool_pre_ping=True)
+SessionFactory = sessionmaker(bind=engine, expire_on_commit=False)

@@ -12,7 +12,9 @@ from taskich.models import (
     User,
     UserRole,
 )
-from taskich.repository import (
+from sqlalchemy.exc import IntegrityError, DataError
+from taskich.database.unit_of_work import SqlAlchemyUnitOfWork
+from taskich.repositories.interfaces import (
     FilterRepository,
     ProjectRepository,
     TaskRepository,
@@ -92,7 +94,9 @@ class TaskichCLI:
         users: UserRepository,
         projects: ProjectRepository,
         filters: FilterRepository,
+        uow: SqlAlchemyUnitOfWork,
     ) -> None:
+        self._uow = uow
         self._tasks = tasks
         self._users = users
         self._projects = projects
@@ -152,7 +156,12 @@ class TaskichCLI:
 
             try:
                 self._handlers[choice]()
+                self._uow.commit()
+            except (IntegrityError, DataError):
+                self._uow.rollback()
+                print("Проверьте значения полей и существование связанных записей.")
             except CLIError as error:
+                self._uow.rollback()
                 print(error)
                 logger.warning("Действие %s отклонено: %s", choice.name, error)
 
@@ -295,7 +304,7 @@ class TaskichCLI:
         project_id = self._read_project_id()
 
         task = Task(
-            id=self._tasks.next_id(),
+            id=0,
             title=title,
             description=description,
             tags=tags,
@@ -352,7 +361,7 @@ class TaskichCLI:
             raise CLIError("Руководителем может быть Admin или Project Manager.")
 
         project = Project(
-            id=self._projects.next_id(),
+            id=0,
             name=name,
             description=description,
             manager_id=manager_id,
@@ -392,7 +401,7 @@ class TaskichCLI:
             raise CLIError("Такой роли нет.")
 
         user = User(
-            id=self._users.next_id(),
+            id=0,
             username=username,
             full_name=full_name,
             role=ROLE_BY_CHOICE[role_choice],
@@ -526,3 +535,10 @@ class TaskichCLI:
                 f"Приоритет: {task.priority}\n"
                 f"Исполнитель: {assignee}"
             )
+
+
+if __name__ == "__main__":
+    from taskich.bootstrap import initialize_application
+    initialize_application()
+    with SqlAlchemyUnitOfWork() as work:
+        TaskichCLI(work.tasks, work.users, work.projects, work.filters, work).run()

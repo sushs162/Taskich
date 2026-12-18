@@ -1,4 +1,9 @@
 from pathlib import Path
+from sqlalchemy.exc import IntegrityError, DataError
+from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
+from pydantic import ValidationError
+from taskich.dtos.requests import TaskCreateRequest
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, Form, Request
 from fastapi.responses import RedirectResponse
@@ -32,7 +37,11 @@ def home(request: Request, query: str = "", status: str = "", service: TaskServi
 
 @app.post("/tasks", name="ui_create_task")
 def ui_create_task(title: str = Form(...), description: str = Form(""), priority: str = Form("medium"), project_id: int | None = Form(None), service: TaskService = Depends(get_task_service)):
-    service.create_task(title=title, description=description, priority=priority, project_id=project_id)
+    try:
+        data = TaskCreateRequest(title=title, description=description, priority=priority, project_id=project_id)
+    except ValidationError as exc:
+        raise RequestValidationError(exc.errors()) from exc
+    service.create_task(**data.model_dump())
     return RedirectResponse(url="/", status_code=303)
 
 
@@ -40,3 +49,12 @@ def ui_create_task(title: str = Form(...), description: str = Form(""), priority
 def ui_delete_task(task_id: int, service: TaskService = Depends(get_task_service)):
     service.delete_task(task_id)
     return RedirectResponse(url="/", status_code=303)
+
+
+@app.exception_handler(IntegrityError)
+@app.exception_handler(DataError)
+def database_error(request: Request, exc: Exception):
+    code = getattr(exc.orig, "sqlstate", None)
+    if code == "23505":
+        return JSONResponse({"detail": "Запись уже существует"}, status_code=409)
+    return JSONResponse({"detail": "Проверьте значения полей и связанные записи"}, status_code=422)
