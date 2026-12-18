@@ -1,0 +1,31 @@
+name: taskich-lab4
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: taskich
+      POSTGRES_USER: taskich
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-taskich_local}
+    ports:
+      - "127.0.0.1:${PG_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U taskich -d taskich"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-taskich_local}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8000}:8000"
+    command: ["sh", "-ec", "alembic upgrade head && alembic check && exec uvicorn taskich.web:app --host 0.0.0.0 --port 8000"]
+volumes:
+  pgdata:
